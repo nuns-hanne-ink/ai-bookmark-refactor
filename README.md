@@ -40,6 +40,11 @@ Gemini AI を使って **Google Chrome / Vivaldi** のブックマークを自�
 - Gemini API キーや GitHub トークンは、お使いのブラウザ内の `chrome.storage.local` にのみ保存されます。
 - リンク切れチェックのため `<all_urls>` 権限を使用しますが、通信はブラウザから対象URL・Google Gemini API・GitHub API への直接通信のみです。
 
+## バージョン情報 / 更新履歴
+
+- 最新バージョン：**v1.0.0**（[Releases](../../releases)）
+- 詳しい変更履歴は [CHANGELOG.md](./CHANGELOG.md) をご覧ください。
+
 ## ライセンス
 
 [MIT License](./LICENSE)
