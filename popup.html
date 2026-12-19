@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Bookmark Refactor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <h1>
+    <span>AI Bookmark Refactor</span>
+    <button id="btnOptions" class="btn btn-sm">設定</button>
+  </h1>
+
+  <div id="statusMsg" class="status-msg"></div>
+
+  <div class="stats">
+    <div class="stat-box">
+      <div id="activeCount" class="stat-num">-</div>
+      <div class="stat-label">有効ブックマーク</div>
+    </div>
+    <div class="stat-box">
+      <div id="quarantineCount" class="stat-num danger">-</div>
+      <div class="stat-label">🗑️ 削除候補</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <button id="btnFullRefactor" class="btn btn-primary">AI一括リファクタリング実行</button>
+    <button id="btnLinkCheck" class="btn">リンク切れ・重複のみチェック</button>
+    <button id="btnSortOnly" class="btn">フォルダ内を並び替え（サイト順 / 名前順）</button>
+    <button id="btnEmptyQuarantine" class="btn btn-danger">「🗑️ 削除候補」フォルダを空にする</button>
+    <div id="lastRun" class="muted">最終実行: まだ実行されていません</div>
+  </div>
+
+  <div class="card">
+    <h2>☁️ GitHub Gist 同期（Vivaldi ⇔ Chrome）</h2>
+    <button id="btnSyncPush" class="btn">☁️ Gistへ保存（Push）</button>
+    <button id="btnSyncPullMerge" class="btn">☁️ Gistから追加統合（マージ）</button>
+    <button id="btnSyncPullMirror" class="btn btn-danger">☁️ Gistと完全一致（ミラー置換）</button>
+    <div id="lastSync" class="muted">最終同期: まだ同期されていません</div>
+  </div>
+
+  <div id="dupCard" class="card" style="display:none;">
+    <div class="row-between" style="margin-bottom:6px;">
+      <h2 style="margin:0;">⚠️ 重複統合アラート</h2>
+      <button id="btnClearDup" class="btn btn-sm">確認済みにする</button>
+    </div>
+    <ul id="dupList" class="alert-list"></ul>
+  </div>
+
+  <div id="brokenCard" class="card" style="display:none;">
+    <h2>🗑️ リンク切れ隔離（削除候補へ移動）</h2>
+    <ul id="brokenList" class="alert-list"></ul>
+  </div>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

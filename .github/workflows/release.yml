@@ -1,0 +1,35 @@
+name: Build and Release Extension
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package extension zip
+        run: |
+          zip -r ai-bookmark-refactor.zip \
+            manifest.json \
+            background.js \
+            popup.html \
+            popup.js \
+            options.html \
+            options.js \
+            styles.css \
+            icons/ \
+            lib/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ai-bookmark-refactor.zip
+          generate_release_notes: true

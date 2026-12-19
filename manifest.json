@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "AI Bookmark Refactor",
+  "version": "1.0.0",
+  "description": "Gemini AIを使ってChrome/Vivaldiのブックマークをバックグラウンドで自動分類・重複統合・リンク切れ隔離する自分専用拡張機能",
+  "permissions": [
+    "bookmarks",
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
+    "<all_urls>"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AI Bookmark Refactor",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_page": "options.html"
+}

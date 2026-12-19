@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>設定 - AI Bookmark Refactor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="options">
+  <h1>AI Bookmark Refactor 設定</h1>
+
+  <div id="statusMsg" class="status-msg"></div>
+
+  <div class="card">
+    <h2>Gemini API 設定</h2>
+    <div class="field">
+      <label for="apiKey">Gemini API キー</label>
+      <input id="apiKey" type="password" placeholder="AIza...">
+      <div class="muted">ローカルのブラウザ（chrome.storage.local）にのみ保存されます。</div>
+    </div>
+
+    <div class="field">
+      <label for="model">使用モデル</label>
+      <input id="model" type="text" value="gemini-3.8-flash" placeholder="gemini-3.8-flash">
+      <div class="muted">推奨: gemini-3.8-flash</div>
+    </div>
+
+    <button id="btnTestApi" class="btn" style="width:auto;">API接続テスト</button>
+  </div>
+
+  <div class="card">
+    <h2>自動リファクタリング動作</h2>
+
+    <div class="field-check">
+      <input id="autoClassifyOnCreate" type="checkbox" checked>
+      <label for="autoClassifyOnCreate">
+        <strong>新規ブックマーク追加時に自動でAI分類＆重複統合する</strong><br>
+        <span class="muted">ブックマークを追加した直後に裏で判定し、最適なフォルダへ自動移動します。重複URLの場合は通知して1つに統合します。</span>
+      </label>
+    </div>
+
+    <div class="field-check">
+      <input id="allowCreateNewFolder" type="checkbox" checked>
+      <label for="allowCreateNewFolder">
+        <strong>AIが新しいフォルダを提案・作成するのを許可する</strong><br>
+        <span class="muted">既存フォルダに当てはまらない場合、AIが新しいカテゴリフォルダを自動作成します。</span>
+      </label>
+    </div>
+
+    <div class="field-check">
+      <input id="zeroBasedRefactor" type="checkbox" checked>
+      <label for="zeroBasedRefactor">
+        <strong>一括整理時はゼロベースでフォルダを再設計する（おすすめ）</strong><br>
+        <span class="muted">現在のフォルダ構成に引きずられず、全ブックマークから最適な階層を設計し直して空になった旧フォルダを削除します。</span>
+      </label>
+    </div>
+
+    <div class="field-check">
+      <input id="protectBarRoot" type="checkbox" checked>
+      <label for="protectBarRoot">
+        <strong>ブックマークバー直下のブックマークは一括整理で移動しない（正面に維持）</strong><br>
+        <span class="muted">ブックマークバー直下に置いた日常使いのリンクはカテゴリフォルダへ移動せず、並び順もそのまま維持します。</span>
+      </label>
+    </div>
+
+    <div class="field-check">
+      <input id="showQuarantineFolder" type="checkbox">
+      <label for="showQuarantineFolder">
+        <strong>「🗑️ 削除候補」フォルダをブックマークに表示する</strong><br>
+        <span class="muted">OFF の場合はブックマークバー等に出さず、拡張機能のポップアップ内にのみ隠して保持します。</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <label for="granularity">分類の細かさ（粒度）</label>
+      <select id="granularity">
+        <option value="balanced">標準（多いジャンルだけ2階層・おすすめ）</option>
+        <option value="detailed">細かく2階層で分別（親 / サブフォルダ）</option>
+        <option value="coarse">大まか（1階層・6〜10フォルダ程度にまとめる）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="renameMode">AIによるブックマーク名の自動リネーム</label>
+      <select id="renameMode">
+        <option value="missing_only">空・URLそのままの時だけ補完（おすすめ）</option>
+        <option value="shorten">長すぎるタイトルや不要なサイト名をスッキリ短縮</option>
+        <option value="none">何もしない（元のタイトルを維持）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sortMode">フォルダ内の並び替え順（整理時に適用）</label>
+      <select id="sortMode">
+        <option value="domain_title">サイト順（ドメイン昇順 → 同サイト内は名前順）</option>
+        <option value="title_asc">名前順（タイトル昇順）</option>
+        <option value="none">並び替えない</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="scheduleInterval">定期バックグラウンドチェック（リンク切れ隔離・重複統合）</label>
+      <select id="scheduleInterval">
+        <option value="weekly">週1回（おすすめ）</option>
+        <option value="daily">毎日</option>
+        <option value="off">自動実行しない（手動のみ）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="pinnedPatterns">正面（バー直下）に固定する URL / キーワード（1行に1つ、またはカンマ区切り）</label>
+      <textarea id="pinnedPatterns" rows="3" placeholder="例：&#10;x.com&#10;youtube.com&#10;mail.google.com"></textarea>
+      <div class="muted">ここに一致するブックマークは AI 分類の対象外となり、常にブックマークバー直下に残ります。</div>
+    </div>
+
+    <div class="field">
+      <label for="customRules">AIへの追加分類ルール（任意）</label>
+      <textarea id="customRules" rows="4" placeholder="例：&#10;・仕事や技術ドキュメントは「仕事・開発」配下にまとめる&#10;・Amazonや楽天などの通販・決済系は「買い物・金融」にまとめる&#10;・動画・音楽・ゲーム関連は細かく分けすぎず「趣味・エンタメ」にまとめる"></textarea>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h2>☁️ GitHub Gist 同期設定（非公開Gist）</h2>
+    <div class="muted" style="margin-bottom:10px;">
+      Chrome と Vivaldi 間でブックマークを同期する場合に設定します。GitHub の Settings ＞ Developer settings ＞ Personal access tokens ＞ Tokens (classic) で <strong>gist</strong> のみにチェックを入れてトークンを発行し、両ブラウザに同じトークンを設定してください。
+    </div>
+
+    <div class="field">
+      <label for="githubToken">GitHub Personal Access Token（gist 権限）</label>
+      <input id="githubToken" type="password" placeholder="ghp_... または github_pat_...">
+    </div>
+
+    <div class="field">
+      <label for="syncAutoMode">自動同期モード</label>
+      <select id="syncAutoMode">
+        <option value="off">手動のみ（ポップアップのボタンで同期）</option>
+        <option value="push_on_refactor">AI一括リファクタリング後に自動でGistへ保存（メインブラウザ向け）</option>
+        <option value="pull_merge_on_startup">ブラウザ起動時にGistから不足分を追加統合</option>
+        <option value="pull_mirror_on_startup">ブラウザ起動時にGistと完全一致させる（サブブラウザ向け）</option>
+      </select>
+    </div>
+
+    <button id="btnTestGist" class="btn" style="width:auto;">GitHub接続テスト</button>
+  </div>
+
+  <button id="btnSave" class="btn btn-primary">すべての設定を保存する</button>
+
+  <script src="options.js" type="module"></script>
+</body>
+</html>
