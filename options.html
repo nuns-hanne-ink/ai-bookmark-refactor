@@ -113,6 +113,12 @@
     </div>
 
     <div class="field">
+      <label for="quarantineExcludePatterns">削除候補（リンク切れチェック）から除外する URL / キーワード（1行に1つ、またはカンマ区切り）</label>
+      <textarea id="quarantineExcludePatterns" rows="3" placeholder="例：&#10;192.168.&#10;localhost&#10;example.com/admin"></textarea>
+      <div class="muted">ここに一致するブックマークはリンク切れチェックの対象外となり、削除候補へ移動しません（自宅機器・社内ページ・誤検知しやすいサイト向け）。</div>
+    </div>
+
+    <div class="field">
       <label for="customRules">AIへの追加分類ルール（任意）</label>
       <textarea id="customRules" rows="4" placeholder="例：&#10;・仕事や技術ドキュメントは「仕事・開発」配下にまとめる&#10;・Amazonや楽天などの通販・決済系は「買い物・金融」にまとめる&#10;・動画・音楽・ゲーム関連は細かく分けすぎず「趣味・エンタメ」にまとめる"></textarea>
     </div>

@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   pinnedPatterns: '',
   renameMode: 'missing_only',
   showQuarantineFolder: false,
+  quarantineExcludePatterns: '',
   scheduleInterval: 'weekly',
   sortMode: 'domain_title',
   customRules: '',
@@ -26,6 +27,7 @@ const zeroBasedEl = document.getElementById('zeroBasedRefactor');
 const protectBarRootEl = document.getElementById('protectBarRoot');
 const pinnedPatternsEl = document.getElementById('pinnedPatterns');
 const showQuarantineEl = document.getElementById('showQuarantineFolder');
+const quarantineExcludeEl = document.getElementById('quarantineExcludePatterns');
 const granularityEl = document.getElementById('granularity');
 const renameModeEl = document.getElementById('renameMode');
 const scheduleEl = document.getElementById('scheduleInterval');
@@ -54,6 +56,7 @@ async function loadSettings() {
   protectBarRootEl.checked = s.protectBarRoot;
   pinnedPatternsEl.value = s.pinnedPatterns;
   showQuarantineEl.checked = s.showQuarantineFolder;
+  quarantineExcludeEl.value = s.quarantineExcludePatterns;
   granularityEl.value = s.granularity;
   renameModeEl.value = s.renameMode;
   scheduleEl.value = s.scheduleInterval;
@@ -73,6 +76,7 @@ btnSave.addEventListener('click', async () => {
     protectBarRoot: protectBarRootEl.checked,
     pinnedPatterns: pinnedPatternsEl.value,
     showQuarantineFolder: showQuarantineEl.checked,
+    quarantineExcludePatterns: quarantineExcludeEl.value,
     granularity: granularityEl.value,
     renameMode: renameModeEl.value,
     scheduleInterval: scheduleEl.value,

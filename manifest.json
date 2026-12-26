@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Bookmark Refactor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Gemini AIを使ってChrome/Vivaldiのブックマークをバックグラウンドで自動分類・重複統合・リンク切れ隔離する自分専用拡張機能",
   "permissions": [
     "bookmarks",

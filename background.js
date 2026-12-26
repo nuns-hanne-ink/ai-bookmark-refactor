@@ -5,6 +5,7 @@ import {
   getBookmarkTreeSnapshot,
   getOrCreateQuarantineFolder,
   isPinnedBookmark,
+  isQuarantineExcluded,
   pickPrimaryBookmark,
   removeEmptyFolders,
   resolveTargetFolder,
@@ -31,6 +32,7 @@ const DEFAULT_SETTINGS = {
   pinnedPatterns: '',
   renameMode: 'missing_only', // 'missing_only' | 'shorten' | 'none'
   showQuarantineFolder: false, // false = hide from bookmark bar/tabs (keep in extension), true = show folder
+  quarantineExcludePatterns: '',
   scheduleInterval: 'weekly', // 'off' | 'daily' | 'weekly'
   sortMode: 'domain_title', // 'none' | 'domain_title' | 'title_asc'
   customRules: '',
@@ -141,7 +143,10 @@ async function runDuplicateAndLinkCheck() {
   const settings = await getSettings();
   const freshSnapshot = await getBookmarkTreeSnapshot();
   const activeBookmarks = freshSnapshot.bookmarks.filter(
-    (b) => !b.inQuarantine && /^https?:\/\//i.test(b.url)
+    (b) =>
+      !b.inQuarantine &&
+      /^https?:\/\//i.test(b.url) &&
+      !isQuarantineExcluded(b, settings.quarantineExcludePatterns)
   );
 
   let quarantineId = settings.showQuarantineFolder ? freshSnapshot.quarantineFolderId : null;
