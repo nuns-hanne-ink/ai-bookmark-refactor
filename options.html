@@ -62,12 +62,16 @@
       </label>
     </div>
 
-    <div class="field-check">
-      <input id="showQuarantineFolder" type="checkbox">
-      <label for="showQuarantineFolder">
-        <strong>「🗑️ 削除候補」フォルダをブックマークに表示する</strong><br>
-        <span class="muted">OFF の場合はブックマークバー等に出さず、拡張機能のポップアップ内にのみ隠して保持します。</span>
-      </label>
+    <div class="field">
+      <label for="quarantineFolderMode">削除候補フォルダの表示モード</label>
+      <select id="quarantineFolderMode">
+        <option value="hidden">表示しない（拡張機能のポップアップ内にのみ保持・デフォルト）</option>
+        <option value="nonempty_icon">削除候補がある時だけ「🗑️」で表示（空なら自動削除・省スペース）</option>
+        <option value="nonempty_full">削除候補がある時だけ「🗑️ 削除候補」で表示（空なら自動削除）</option>
+        <option value="always_icon">常に「🗑️」フォルダを表示</option>
+        <option value="always_full">常に「🗑️ 削除候補」フォルダを表示</option>
+      </select>
+      <div class="muted">「ある時だけ表示」を選ぶと、中身をすべて削除・復元して空になったタイミングでフォルダ自体も自動で消えます。</div>
     </div>
 
     <div class="field">

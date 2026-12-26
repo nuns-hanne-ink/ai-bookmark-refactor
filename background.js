@@ -1,9 +1,9 @@
 import {
-  QUARANTINE_FOLDER_NAME,
   checkUrlHealth,
   findDuplicateGroups,
   getBookmarkTreeSnapshot,
   getOrCreateQuarantineFolder,
+  getQuarantineFolderTitle,
   isPinnedBookmark,
   isQuarantineExcluded,
   pickPrimaryBookmark,
@@ -31,7 +31,7 @@ const DEFAULT_SETTINGS = {
   protectBarRoot: true,
   pinnedPatterns: '',
   renameMode: 'missing_only', // 'missing_only' | 'shorten' | 'none'
-  showQuarantineFolder: false, // false = hide from bookmark bar/tabs (keep in extension), true = show folder
+  quarantineFolderMode: 'hidden', // 'hidden' | 'nonempty_icon' | 'nonempty_full' | 'always_icon' | 'always_full'
   quarantineExcludePatterns: '',
   scheduleInterval: 'weekly', // 'off' | 'daily' | 'weekly'
   sortMode: 'domain_title', // 'none' | 'domain_title' | 'title_asc'
@@ -42,9 +42,84 @@ const DEFAULT_SETTINGS = {
 
 let isBusy = false;
 
+function resolveQuarantineMode(settings) {
+  if (settings.quarantineFolderMode) return settings.quarantineFolderMode;
+  return settings.showQuarantineFolder ? 'nonempty_full' : 'hidden';
+}
+
 async function getSettings() {
   const stored = await chrome.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(stored.settings || {}) };
+  const merged = { ...DEFAULT_SETTINGS, ...(stored.settings || {}) };
+  merged.quarantineFolderMode = resolveQuarantineMode(stored.settings || {});
+  return merged;
+}
+
+/**
+ * Sync the quarantine folder's visibility, title, and empty-folder cleanup with current settings.
+ */
+async function syncQuarantineFolderState(settings) {
+  const mode = resolveQuarantineMode(settings);
+  const folderTitle = getQuarantineFolderTitle(mode);
+  const snapshot = await getBookmarkTreeSnapshot();
+  const state = await getState();
+  const qItems = snapshot.bookmarks.filter((b) => b.inQuarantine);
+  const hidden = state.hiddenQuarantine || [];
+
+  if (mode === 'hidden') {
+    const existingUrls = new Set(hidden.map((x) => x.url));
+    const moved = [];
+    for (const item of qItems) {
+      if (!existingUrls.has(item.url)) {
+        moved.push({
+          title: item.title || item.url,
+          url: item.url,
+          originalFolder: item.folderPath,
+          reason: '隔離済み',
+          at: new Date().toISOString(),
+        });
+      }
+    }
+    if (snapshot.quarantineFolderId) {
+      try {
+        await chrome.bookmarks.removeTree(snapshot.quarantineFolderId);
+      } catch {
+        // Ignore if already removed
+      }
+    }
+    if (moved.length > 0) {
+      await saveState({ hiddenQuarantine: [...moved, ...hidden] });
+    }
+    return;
+  }
+
+  const isAlways = mode === 'always_icon' || mode === 'always_full';
+
+  if (hidden.length > 0) {
+    const qId = await getOrCreateQuarantineFolder(snapshot.defaultBarId, folderTitle);
+    for (const item of hidden) {
+      await chrome.bookmarks.create({
+        parentId: qId,
+        title: item.title || item.url,
+        url: item.url,
+      });
+    }
+    await saveState({ hiddenQuarantine: [] });
+    return;
+  }
+
+  if (isAlways) {
+    await getOrCreateQuarantineFolder(snapshot.defaultBarId, folderTitle);
+  } else if (snapshot.quarantineFolderId) {
+    if (qItems.length === 0) {
+      try {
+        await chrome.bookmarks.removeTree(snapshot.quarantineFolderId);
+      } catch {
+        // Ignore if already removed
+      }
+    } else {
+      await getOrCreateQuarantineFolder(snapshot.defaultBarId, folderTitle);
+    }
+  }
 }
 
 async function getState() {
@@ -149,7 +224,10 @@ async function runDuplicateAndLinkCheck() {
       !isQuarantineExcluded(b, settings.quarantineExcludePatterns)
   );
 
-  let quarantineId = settings.showQuarantineFolder ? freshSnapshot.quarantineFolderId : null;
+  const qMode = resolveQuarantineMode(settings);
+  const showFolder = qMode !== 'hidden';
+  const folderTitle = getQuarantineFolderTitle(qMode);
+  let quarantineId = showFolder ? freshSnapshot.quarantineFolderId : null;
   const newlyHiddenQuarantine = [];
   const batchSize = 8;
 
@@ -162,9 +240,9 @@ async function runDuplicateAndLinkCheck() {
     for (const { bm, health } of results) {
       if (health.status === 'BROKEN') {
         try {
-          if (settings.showQuarantineFolder) {
+          if (showFolder) {
             if (!quarantineId) {
-              quarantineId = await getOrCreateQuarantineFolder(freshSnapshot.defaultBarId);
+              quarantineId = await getOrCreateQuarantineFolder(freshSnapshot.defaultBarId, folderTitle);
             }
             await chrome.bookmarks.move(bm.id, { parentId: quarantineId });
           } else {
@@ -201,6 +279,8 @@ async function runDuplicateAndLinkCheck() {
     ];
     await saveState({ hiddenQuarantine: mergedHidden });
   }
+
+  await syncQuarantineFolderState(settings);
 
   return { duplicateAlerts, brokenAlerts };
 }
@@ -494,6 +574,45 @@ chrome.bookmarks.onCreated.addListener((id, node) => {
   }, 1800);
 });
 
+let quarantineCleanupTimer = null;
+
+function scheduleQuarantineAutoCleanup() {
+  if (isBusy) return;
+  if (quarantineCleanupTimer) clearTimeout(quarantineCleanupTimer);
+  quarantineCleanupTimer = setTimeout(async () => {
+    if (isBusy) return;
+    isBusy = true;
+    try {
+      const settings = await getSettings();
+      const mode = resolveQuarantineMode(settings);
+      if (mode === 'nonempty_icon' || mode === 'nonempty_full') {
+        const snapshot = await getBookmarkTreeSnapshot();
+        const qItems = snapshot.bookmarks.filter((b) => b.inQuarantine);
+        if (snapshot.quarantineFolderId && qItems.length === 0) {
+          try {
+            await chrome.bookmarks.removeTree(snapshot.quarantineFolderId);
+          } catch {
+            // Ignore if already removed
+          }
+        }
+      }
+      await updateBadge();
+    } catch {
+      // Ignore cleanup errors
+    } finally {
+      isBusy = false;
+    }
+  }, 350);
+}
+
+chrome.bookmarks.onRemoved.addListener(() => {
+  scheduleQuarantineAutoCleanup();
+});
+
+chrome.bookmarks.onMoved.addListener(() => {
+  scheduleQuarantineAutoCleanup();
+});
+
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_NAME) {
     // Periodic check: links + duplicates (don't unexpectedly shuffle existing OK folders unless user runs full refactor)
@@ -623,12 +742,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     } else if (msg.type === 'EMPTY_QUARANTINE') {
       isBusy = true;
       try {
+        const settings = await getSettings();
+        const mode = resolveQuarantineMode(settings);
         const snapshot = await getBookmarkTreeSnapshot();
         const qItems = snapshot.bookmarks.filter((b) => b.inQuarantine);
         for (const item of qItems) {
           await chrome.bookmarks.remove(item.id);
         }
-        if (snapshot.quarantineFolderId) {
+        const keepEmptyFolder = mode === 'always_icon' || mode === 'always_full';
+        if (snapshot.quarantineFolderId && !keepEmptyFolder) {
           try {
             await chrome.bookmarks.removeTree(snapshot.quarantineFolderId);
           } catch {
@@ -667,45 +789,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       isBusy = true;
       try {
         const settings = await getSettings();
-        const snapshot = await getBookmarkTreeSnapshot();
-        const state = await getState();
-
-        if (settings.showQuarantineFolder) {
-          // Move hiddenQuarantine items into visible folder on bookmark bar
-          const hidden = state.hiddenQuarantine || [];
-          if (hidden.length > 0) {
-            const qId = await getOrCreateQuarantineFolder(snapshot.defaultBarId);
-            for (const item of hidden) {
-              await chrome.bookmarks.create({
-                parentId: qId,
-                title: item.title || item.url,
-                url: item.url,
-              });
-            }
-            await saveState({ hiddenQuarantine: [] });
-          }
-        } else {
-          // Hide visible folder items into state.hiddenQuarantine and remove folder
-          const qItems = snapshot.bookmarks.filter((b) => b.inQuarantine);
-          const existingHidden = state.hiddenQuarantine || [];
-          const existingUrls = new Set(existingHidden.map((x) => x.url));
-          const moved = [];
-          for (const item of qItems) {
-            if (!existingUrls.has(item.url)) {
-              moved.push({
-                title: item.title || item.url,
-                url: item.url,
-                originalFolder: item.folderPath,
-                reason: '隔離済み',
-                at: new Date().toISOString(),
-              });
-            }
-          }
-          if (snapshot.quarantineFolderId) {
-            await chrome.bookmarks.removeTree(snapshot.quarantineFolderId);
-          }
-          await saveState({ hiddenQuarantine: [...moved, ...existingHidden] });
-        }
+        await syncQuarantineFolderState(settings);
+        await updateBadge();
         sendResponse({ ok: true });
       } finally {
         isBusy = false;

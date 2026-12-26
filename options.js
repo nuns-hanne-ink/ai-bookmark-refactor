@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS = {
   protectBarRoot: true,
   pinnedPatterns: '',
   renameMode: 'missing_only',
-  showQuarantineFolder: false,
+  quarantineFolderMode: 'hidden',
   quarantineExcludePatterns: '',
   scheduleInterval: 'weekly',
   sortMode: 'domain_title',
@@ -26,7 +26,7 @@ const allowNewFolderEl = document.getElementById('allowCreateNewFolder');
 const zeroBasedEl = document.getElementById('zeroBasedRefactor');
 const protectBarRootEl = document.getElementById('protectBarRoot');
 const pinnedPatternsEl = document.getElementById('pinnedPatterns');
-const showQuarantineEl = document.getElementById('showQuarantineFolder');
+const quarantineModeEl = document.getElementById('quarantineFolderMode');
 const quarantineExcludeEl = document.getElementById('quarantineExcludePatterns');
 const granularityEl = document.getElementById('granularity');
 const renameModeEl = document.getElementById('renameMode');
@@ -55,7 +55,7 @@ async function loadSettings() {
   zeroBasedEl.checked = s.zeroBasedRefactor;
   protectBarRootEl.checked = s.protectBarRoot;
   pinnedPatternsEl.value = s.pinnedPatterns;
-  showQuarantineEl.checked = s.showQuarantineFolder;
+  quarantineModeEl.value = s.quarantineFolderMode || (s.showQuarantineFolder ? 'nonempty_full' : 'hidden');
   quarantineExcludeEl.value = s.quarantineExcludePatterns;
   granularityEl.value = s.granularity;
   renameModeEl.value = s.renameMode;
@@ -75,7 +75,7 @@ btnSave.addEventListener('click', async () => {
     zeroBasedRefactor: zeroBasedEl.checked,
     protectBarRoot: protectBarRootEl.checked,
     pinnedPatterns: pinnedPatternsEl.value,
-    showQuarantineFolder: showQuarantineEl.checked,
+    quarantineFolderMode: quarantineModeEl.value,
     quarantineExcludePatterns: quarantineExcludeEl.value,
     granularity: granularityEl.value,
     renameMode: renameModeEl.value,
