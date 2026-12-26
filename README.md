@@ -2,6 +2,10 @@
 
 Gemini AI を使って **Google Chrome / Vivaldi** のブックマークを自動分類・リネーム・重複統合・リンク切れ隔離し、**GitHub 非公開 Gist** 経由でブラウザ間同期もできる Manifest V3 拡張機能です。
 
+<p align="center">
+  <img src="./docs/popup-screenshot.png" alt="AI Bookmark Refactor ポップアップ画面" width="380">
+</p>
+
 ## 主な機能
 
 - **AI 自動分類＆ゼロベース再編**
